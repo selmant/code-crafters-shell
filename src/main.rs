@@ -10,14 +10,9 @@ fn main() {
         let mut cmd_input = String::new();
         io::stdin().read_line(&mut cmd_input).unwrap();
         let cmd = Command::new(cmd_input.as_str());
-
-        match cmd {
-            Command::Exit => break,
-            Command::Echo(args) => println!("{}", args.trim()),
-            Command::Unknown(cmd) => println!("{}: command not found", cmd.trim()),
+        if cmd.execute().is_some() {
+            break;
         }
-
-        std::io::stdout().flush().unwrap();
     }
 }
 
@@ -37,5 +32,16 @@ impl<'t> Command<'t> {
             "echo" => Self::Echo(args),
             _ => Self::Unknown(cmd),
         }
+    }
+
+    fn execute(&self) -> Option<u8> {
+        match self {
+            Command::Exit => return Some(0),
+            Command::Echo(args) => println!("{}", args.trim()),
+            Command::Unknown(cmd) => println!("{}: command not found", cmd),
+        }
+
+        std::io::stdout().flush().unwrap();
+        None
     }
 }
