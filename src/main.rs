@@ -10,5 +10,5 @@ fn main() {
     io::stdin().read_line(&mut command).unwrap();
     println!("{}: command not found", command.trim());
 
-    io::stdout().flush().unwrap();
+    std::io::stdout().flush().unwrap();
 }
