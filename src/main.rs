@@ -9,8 +9,7 @@ fn main() {
 
         let mut cmd_input = String::new();
         io::stdin().read_line(&mut cmd_input).unwrap();
-        let cmd = Command::new(cmd_input.as_str());
-        if cmd.execute().is_some() {
+        if Command::execute_line(&cmd_input).is_some() {
             break;
         }
     }
@@ -32,6 +31,11 @@ impl<'t> Command<'t> {
             "echo" => Self::Echo(args),
             _ => Self::Unknown(cmd),
         }
+    }
+
+    fn execute_line(line: &'t str) -> Option<u8> {
+        let cmd = Self::new(line);
+        cmd.execute()
     }
 
     fn execute(&self) -> Option<u8> {
