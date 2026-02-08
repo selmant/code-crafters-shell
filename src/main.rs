@@ -1,4 +1,3 @@
-use std::io::BufRead;
 #[allow(unused_imports)]
 use std::io::{self, Write};
 
@@ -8,13 +7,35 @@ fn main() {
         print!("$ ");
         std::io::stdout().flush().unwrap();
 
-        let mut command = String::new();
-        io::stdin().read_line(&mut command).unwrap();
-        if command.trim() == "exit" {
-            break;
+        let mut cmd_input = String::new();
+        io::stdin().read_line(&mut cmd_input).unwrap();
+        let cmd = Command::new(cmd_input.as_str());
+
+        match cmd {
+            Command::Exit => break,
+            Command::Echo(args) => println!("{}", args),
+            Command::Unknown(cmd) => println!("{}: command not found", cmd.trim()),
         }
-        println!("{}: command not found", command.trim());
 
         std::io::stdout().flush().unwrap();
+    }
+}
+
+enum Command<'t> {
+    Exit,
+    Echo(&'t str),
+    Unknown(&'t str),
+}
+
+impl<'t> Command<'t> {
+    fn new(line: &'t str) -> Self {
+        let split = line.split_once(' ');
+        let (cmd, args) = split.unwrap_or_else(|| (line.trim(), ""));
+
+        match cmd {
+            "exit" => Self::Exit,
+            "echo" => Self::Echo(args),
+            _ => Self::Unknown(cmd),
+        }
     }
 }
