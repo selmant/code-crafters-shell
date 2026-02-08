@@ -8,7 +8,7 @@ fn main() {
     let stdin = io::stdin();
     let iterator = stdin.lock().lines();
     for line in iterator {
-        print!("{0}: : command not found", line.unwrap());
+        print!("{0}: command not found", line.unwrap());
         print!("$ ")
     }
     io::stdout().flush().unwrap();
