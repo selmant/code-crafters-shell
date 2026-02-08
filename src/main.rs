@@ -13,7 +13,7 @@ fn main() {
 
         match cmd {
             Command::Exit => break,
-            Command::Echo(args) => println!("{}", args),
+            Command::Echo(args) => println!("{}", args.trim()),
             Command::Unknown(cmd) => println!("{}: command not found", cmd.trim()),
         }
 
