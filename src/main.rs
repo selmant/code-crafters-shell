@@ -9,6 +9,7 @@ fn main() {
 
         let mut cmd_input = String::new();
         io::stdin().read_line(&mut cmd_input).unwrap();
+
         if Command::execute_line(&cmd_input).is_some() {
             break;
         }
@@ -24,7 +25,9 @@ enum Command<'t> {
 impl<'t> Command<'t> {
     fn new(line: &'t str) -> Self {
         let split = line.split_once(' ');
-        let (cmd, args) = split.unwrap_or_else(|| (line.trim(), ""));
+        let (cmd, args) = split
+            .map(|(k, v)| (k.trim(), v.trim()))
+            .unwrap_or((line.trim(), ""));
 
         match cmd {
             "exit" => Self::Exit,
@@ -41,7 +44,7 @@ impl<'t> Command<'t> {
     fn execute(&self) -> Option<u8> {
         match self {
             Command::Exit => return Some(0),
-            Command::Echo(args) => println!("{}", args.trim()),
+            Command::Echo(args) => println!("{}", args),
             Command::Unknown(cmd) => println!("{}: command not found", cmd),
         }
 
