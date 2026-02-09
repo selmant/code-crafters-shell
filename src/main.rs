@@ -53,7 +53,7 @@ impl<'t> Command<'t> {
             Command::Echo(args) => println!("{}", args),
             //TODO: bug here, should only use first part.
             Command::Type(inner_cmd) => match Command::new(inner_cmd) {
-                Command::Unknown(_) => match Command::system_command(inner_cmd) {
+                Command::Unknown(_) => match Command::os_command(inner_cmd) {
                     Some(cmd) => println!("{} is {}", inner_cmd, cmd.to_str().unwrap()),
                     None => println!("{}: not found", inner_cmd),
                 },
@@ -66,7 +66,7 @@ impl<'t> Command<'t> {
         None
     }
 
-    fn system_command(cmd: &str) -> Option<PathBuf> {
+    fn os_command(cmd: &str) -> Option<PathBuf> {
         for path in SYSTEM_PATH.iter() {
             let dir = std::fs::read_dir(path).unwrap();
             for entry in dir {
