@@ -86,12 +86,14 @@ impl<'t> Command<'t> {
     }
 
     fn cd(path: &str) {
-        if path == "~" {
-            std::env::set_current_dir(std::env::home_dir().unwrap()).unwrap();
-        }
-        match std::fs::metadata(path).is_ok_and(|a| a.is_dir()) {
-            false => println!("cd: {}: No such file or directory", path),
-            true => std::env::set_current_dir(path).unwrap(),
+        match path == "~" {
+            true => {
+                std::env::set_current_dir(std::env::home_dir().unwrap()).unwrap();
+            }
+            false => match std::fs::metadata(path).is_ok_and(|a| a.is_dir()) {
+                false => println!("cd: {}: No such file or directory", path),
+                true => std::env::set_current_dir(path).unwrap(),
+            },
         }
     }
 
