@@ -67,7 +67,7 @@ The Rust way of writing things.
     or use the `dirs` / `home` crate.
   - **Concept:** Deprecation warnings, finding alternatives, evaluating crates.
 
-- [ ] **2.5 Use iterator adapters in `os_command()`**
+- [x] **2.5 Use iterator adapters in `os_command()`**
   - Replace the manual `for` loop + `continue` + early return with iterator chains:
     `filter_map`, `find`, `any`, `flat_map`.
   - **Concept:** Iterator combinators, functional style, lazy evaluation.

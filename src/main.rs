@@ -114,19 +114,12 @@ impl<'t> Command<'t> {
     }
 
     fn os_command(cmd: &str) -> Option<PathBuf> {
-        for path in SYSTEM_PATH.iter() {
-            let dir = std::fs::read_dir(path).unwrap();
-            for entry in dir {
-                let dir_entry = entry.as_ref().unwrap();
-                if dir_entry.file_name() != cmd {
-                    continue;
-                }
-                let m = dir_entry.metadata().unwrap();
-                if m.permissions().mode() & 0o111 != 0 {
-                    return Some(dir_entry.path());
-                }
-            }
-        }
-        None
+        SYSTEM_PATH
+            .iter()
+            .map(|dir| std::path::Path::new(dir).join(cmd))
+            .find(|path| {
+                path.metadata()
+                    .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+            })
     }
 }
