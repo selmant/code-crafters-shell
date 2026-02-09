@@ -47,13 +47,10 @@ impl<'t> Command<'t> {
         match self {
             Command::Exit => return Some(0),
             Command::Echo(args) => println!("{}", args),
-            Command::Type(inner_cmd) => {
-                if let Command::Unknown(_) = Command::new(inner_cmd) {
-                    println!("{}: not found", inner_cmd)
-                } else {
-                    println!("{} is a shell builtin", inner_cmd)
-                }
-            }
+            Command::Type(inner_cmd) => match Command::new(inner_cmd) {
+                Command::Unknown(_) => println!("{}: not found", inner_cmd),
+                _ => println!("{} is a shell builtin", inner_cmd),
+            },
             Command::Unknown(cmd) => println!("{}: command not found", cmd),
         }
 
