@@ -68,7 +68,7 @@ impl<'t> Command<'t> {
                         .args(args.split_ascii_whitespace())
                         .output()
                         .unwrap();
-                    println!("{}", String::from_utf8_lossy(&output.stdout));
+                    print!("{}", String::from_utf8_lossy(&output.stdout));
                 }
                 None => println!("{}: command not found", cmd),
             },
