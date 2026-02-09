@@ -4,6 +4,8 @@ use std::{
     os::unix::fs::PermissionsExt, os::unix::process::CommandExt, path::PathBuf, sync::LazyLock,
 };
 
+use anyhow::Context;
+
 static SYSTEM_PATH: LazyLock<Vec<PathBuf>> = LazyLock::new(|| match std::env::var_os("PATH") {
     Some(paths) => std::env::split_paths(&paths).collect(),
     None => Vec::new(),
@@ -28,6 +30,7 @@ enum Command<'t> {
     Echo(&'t str),
     Type(&'t str),
     Pwd(),
+    Cd(&'t str),
     Unknown(&'t str, &'t str),
 }
 
@@ -43,6 +46,7 @@ impl<'t> Command<'t> {
             "echo" => Self::Echo(args),
             "type" => Self::Type(args),
             "pwd" => Self::Pwd(),
+            "cd" => Self::Cd(args),
             _ => Self::Unknown(cmd, args),
         }
     }
@@ -74,10 +78,15 @@ impl<'t> Command<'t> {
                 None => println!("{}: command not found", cmd),
             },
             Command::Pwd() => println!("{}", std::env::current_dir().unwrap().to_str().unwrap()),
+            Command::Cd(path) => Command::cd(path),
         }
 
         std::io::stdout().flush().unwrap();
         None
+    }
+
+    fn cd(path: &str) {
+        std::env::set_current_dir(path).unwrap()
     }
 
     fn os_command(cmd: &str) -> Option<PathBuf> {
