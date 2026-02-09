@@ -104,7 +104,7 @@ impl<'t> Command<'t> {
 
     fn handle_cd(path: &str) -> Option<u8> {
         if path == "~" {
-            std::env::set_current_dir(std::env::home_dir().unwrap()).unwrap();
+            std::env::set_current_dir(std::env::var("HOME").unwrap()).unwrap();
         } else if std::fs::metadata(path).is_ok_and(|a| a.is_dir()) {
             std::env::set_current_dir(path).unwrap();
         } else {

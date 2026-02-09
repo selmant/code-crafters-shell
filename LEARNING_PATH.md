@@ -61,7 +61,7 @@ The Rust way of writing things.
   - `path.display()` implements `Display` and handles all paths safely.
   - **Concept:** Paths are not strings. `OsStr` vs `str` vs `OsString` vs `String`.
 
-- [ ] **2.4 Replace deprecated `std::env::home_dir()`**
+- [x] **2.4 Replace deprecated `std::env::home_dir()`**
   - File: `src/main.rs:91`
   - Deprecated since Rust 1.29. Read `$HOME` env var directly with `std::env::var("HOME")`,
     or use the `dirs` / `home` crate.
