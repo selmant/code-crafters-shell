@@ -50,7 +50,7 @@ impl<'t> Command<'t> {
             Command::Type(inner_cmd) => {
                 let cmd = Command::new(inner_cmd);
                 if let Command::Unknown(_) = cmd {
-                    cmd.execute();
+                    println!("{}: not found", inner_cmd)
                 } else {
                     println!("{} is a shell builtin", inner_cmd)
                 }
