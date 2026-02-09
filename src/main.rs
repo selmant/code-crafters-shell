@@ -29,7 +29,8 @@ enum Command<'t> {
     Type(&'t str),
     Pwd,
     Cd(&'t str),
-    Unknown(&'t str, &'t str),
+    System(std::path::PathBuf, &'t str, &'t str),
+    Unknown(&'t str),
 }
 
 impl<'t> Command<'t> {
@@ -45,7 +46,10 @@ impl<'t> Command<'t> {
             "type" => Self::Type(args),
             "pwd" => Self::Pwd,
             "cd" => Self::Cd(args),
-            _ => Self::Unknown(cmd, args),
+            _ => match Self::os_command(cmd) {
+                Some(path) => Self::System(path, cmd, args),
+                None => Self::Unknown(cmd),
+            },
         }
     }
 
@@ -58,9 +62,12 @@ impl<'t> Command<'t> {
             Command::Exit => Some(0),
             Command::Echo(args) => Self::handle_echo(args),
             Command::Type(inner_cmd) => Self::handle_type(inner_cmd),
-            Command::Unknown(cmd, args) => Self::handle_unknown(cmd, args),
             Command::Pwd => Self::handle_pwd(),
             Command::Cd(path) => Self::handle_cd(path),
+            Command::System(path, command_name, args) => {
+                Self::handle_system_command(path.to_path_buf(), command_name, args)
+            }
+            Command::Unknown(cmd) => Self::handle_unknown(cmd),
         };
         std::io::stdout().flush().unwrap();
         result
@@ -73,7 +80,7 @@ impl<'t> Command<'t> {
 
     fn handle_type(inner_cmd: &'t str) -> Option<u8> {
         match Self::new(inner_cmd) {
-            Command::Unknown(_, _) => match Self::os_command(inner_cmd) {
+            Command::Unknown(_) => match Self::os_command(inner_cmd) {
                 Some(cmd) => println!("{} is {}", inner_cmd, cmd.display()),
                 None => println!("{}: not found", inner_cmd),
             },
@@ -87,18 +94,8 @@ impl<'t> Command<'t> {
         None
     }
 
-    fn handle_unknown(cmd: &str, args: &str) -> Option<u8> {
-        match Self::os_command(cmd) {
-            Some(os_cmd) => {
-                let output = std::process::Command::new(os_cmd)
-                    .arg0(cmd)
-                    .args(args.split_ascii_whitespace())
-                    .output()
-                    .unwrap();
-                print!("{}", String::from_utf8_lossy(&output.stdout));
-            }
-            None => println!("{}: command not found", cmd),
-        }
+    fn handle_unknown(cmd: &str) -> Option<u8> {
+        println!("{}: command not found", cmd);
         None
     }
 
@@ -121,5 +118,16 @@ impl<'t> Command<'t> {
                 path.metadata()
                     .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
             })
+    }
+
+    fn handle_system_command(path: PathBuf, command_name: &str, args: &str) -> Option<u8> {
+        let output = std::process::Command::new(path)
+            .arg0(command_name)
+            .args(args.split_ascii_whitespace())
+            .output()
+            .unwrap();
+
+        print!("{}", String::from_utf8_lossy(&output.stdout));
+        None
     }
 }
