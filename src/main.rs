@@ -48,8 +48,7 @@ impl<'t> Command<'t> {
             Command::Exit => return Some(0),
             Command::Echo(args) => println!("{}", args),
             Command::Type(inner_cmd) => {
-                let cmd = Command::new(inner_cmd);
-                if let Command::Unknown(_) = cmd {
+                if let Command::Unknown(_) = Command::new(inner_cmd) {
                     println!("{}: not found", inner_cmd)
                 } else {
                     println!("{} is a shell builtin", inner_cmd)
