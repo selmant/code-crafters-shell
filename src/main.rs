@@ -53,26 +53,33 @@ impl<'t> Command<'t> {
             Command::Echo(args) => println!("{}", args),
             //TODO: bug here, should only use first part.
             Command::Type(inner_cmd) => match Command::new(inner_cmd) {
-                Command::Unknown(_) => {
-                    for path in SYSTEM_PATH.iter() {
-                        let dir = std::fs::read_dir(path).unwrap();
-                        for entry in dir {
-                            let dir_entry = entry.as_ref().unwrap();
-                            let m = dir_entry.metadata().unwrap();
-                            if m.permissions().mode() & 0o111 != 0 {
-                                println!("{} is {}", inner_cmd, dir_entry.path().to_str().unwrap());
-                                return None;
-                            }
-                        }
-                    }
-                    println!("{}: not found", inner_cmd);
-                }
+                Command::Unknown(_) => match Command::system_command(inner_cmd) {
+                    Some(cmd) => println!("{} is {}", inner_cmd, cmd.to_str().unwrap()),
+                    None => println!("{}: not found", inner_cmd),
+                },
                 _ => println!("{} is a shell builtin", inner_cmd),
             },
             Command::Unknown(cmd) => println!("{}: command not found", cmd),
         }
 
         std::io::stdout().flush().unwrap();
+        None
+    }
+
+    fn system_command(cmd: &str) -> Option<PathBuf> {
+        for path in SYSTEM_PATH.iter() {
+            let dir = std::fs::read_dir(path).unwrap();
+            for entry in dir {
+                let dir_entry = entry.as_ref().unwrap();
+                if dir_entry.file_name() != cmd {
+                    continue;
+                }
+                let m = dir_entry.metadata().unwrap();
+                if m.permissions().mode() & 0o111 != 0 {
+                    return Some(dir_entry.path());
+                }
+            }
+        }
         None
     }
 }
