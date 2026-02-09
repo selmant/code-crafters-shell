@@ -42,6 +42,7 @@ impl<'t> Command<'t> {
             "exit" => Self::Exit,
             "echo" => Self::Echo(args),
             "type" => Self::Type(args),
+            "pwd" => Self::Pwd(),
             _ => Self::Unknown(cmd, args),
         }
     }
