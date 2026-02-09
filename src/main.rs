@@ -1,5 +1,11 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
+use std::{os::unix::fs::PermissionsExt, path::PathBuf, sync::LazyLock};
+
+static SYSTEM_PATH: LazyLock<Vec<PathBuf>> = LazyLock::new(|| match std::env::var_os("PATH") {
+    Some(paths) => std::env::split_paths(&paths).collect(),
+    None => Vec::new(),
+});
 
 fn main() {
     loop {
@@ -48,6 +54,17 @@ impl<'t> Command<'t> {
             //TODO: bug here, should only use first part.
             Command::Type(inner_cmd) => match Command::new(inner_cmd) {
                 Command::Unknown(_) => {
+                    for path in SYSTEM_PATH.iter() {
+                        let dir = std::fs::read_dir(path).unwrap();
+                        for entry in dir {
+                            let dir_entry = entry.as_ref().unwrap();
+                            let m = dir_entry.metadata().unwrap();
+                            if m.permissions().mode() & 0o111 != 0 {
+                                println!("{} is {}", inner_cmd, dir_entry.path().to_str().unwrap());
+                                return None;
+                            }
+                        }
+                    }
                     println!("{}: not found", inner_cmd);
                 }
                 _ => println!("{} is a shell builtin", inner_cmd),
