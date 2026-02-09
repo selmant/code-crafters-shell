@@ -11,9 +11,9 @@ Total: 30 items across 8 phases, from beginner cleanup to expert-level patterns.
 
 Quick wins that teach you about Rust tooling and warnings.
 
-- [x] **1.1 Remove `#[allow(unused_imports)]`**
+- [ ] **1.1 Remove `#[allow(unused_imports)]`**
   - File: `src/main.rs:1`
-  - Remove the attribute and delete any actually-unused imports instead of silencing the compiler.
+  - The attribute is still present! All current imports are used, so just delete the `#[allow(...)]` line.
   - **Concept:** Rust warnings exist for a reason — listen to them.
 
 - [X] **1.2 Remove unused dependencies from `Cargo.toml`** (it's part of codecrafters)
@@ -72,7 +72,7 @@ The Rust way of writing things.
     `filter_map`, `find`, `any`, `flat_map`.
   - **Concept:** Iterator combinators, functional style, lazy evaluation.
 
-- [ ] **2.6 Use `if let` / `let-else` where appropriate**
+- [x] **2.6 Use `if let` / `let-else` where appropriate** (I prefer match in some cases)
   - Look for places where you match on a `Result` or `Option` but only care about
     one variant. `if let Some(x) = ...` or `let Some(x) = ... else { return }`.
   - `let-else` (stable since 1.65) is particularly useful for early returns.
@@ -83,35 +83,58 @@ The Rust way of writing things.
 ## Phase 3: Error Handling
 
 Replace every `.unwrap()` with proper error handling. This is the most
-important phase for production Rust.
+important phase for production Rust. Start with `anyhow` to learn propagation,
+then hit its limits, then build custom errors with `thiserror`.
 
-- [ ] **3.1 Make `main()` return `anyhow::Result<()>`**
-  - Change the signature to `fn main() -> anyhow::Result<()>`.
-  - Replace the `unwrap()` calls in main with `?`.
-  - **Concept:** The `?` operator, `Result` propagation, `From` trait for errors.
-
-- [ ] **3.2 Make `execute()` return `Result<Option<u8>, anyhow::Error>`**
-  - Propagate errors from I/O, process spawning, etc. with `?` and `.context()`.
-  - Think about which errors should crash the shell vs be shown to the user.
-  - **Concept:** `anyhow::Context`, error granularity, recoverable vs fatal.
-
-- [ ] **3.3 Fix `os_command()` — it panics on missing PATH dirs**
-  - File: `src/main.rs:102` — `read_dir(path).unwrap()` will crash if any
-    directory in `$PATH` doesn't exist (which is common!).
-  - Silently skip unreadable dirs. Think about why this is better than propagating.
+- [x] **3.1 ~~Fix `os_command()` — it panics on missing PATH dirs~~** *(fixed during 2.5)*
+  - Already resolved: the iterator rewrite uses `metadata().is_ok_and(...)` which
+    gracefully returns `false` for missing/unreadable PATH directories.
   - **Concept:** Partial failures, `Iterator::filter_map`, defensive programming.
 
-- [ ] **3.4 Handle `cd` errors properly**
-  - `set_current_dir` can fail for reasons beyond "not a directory" (permissions, etc.).
-  - Don't `unwrap()` — show the user a proper error message.
-  - **Concept:** Matching on `Result`, user-facing vs internal errors.
+- [ ] **3.2 Add `anyhow` and make `main()` return `anyhow::Result<()>`**
+  - Add `anyhow` to `Cargo.toml`.
+  - Change `main()` to `fn main() -> anyhow::Result<()>`.
+  - Replace the `unwrap()` calls in `main()` (lines 16, 19) with `?`.
+  - **Concept:** The `?` operator, `Result` propagation, `anyhow::Error` as a catch-all.
 
-- [ ] **3.5 Create a custom error type with `thiserror`**
-  - Define a `ShellError` enum with variants like `CommandNotFound`, `IoError`,
-    `InvalidPath`, `DirectoryNotFound`, etc.
-  - Use `#[error("...")]` and `#[from]` attributes.
-  - Use `ShellError` in internal functions, keep `anyhow` at the top level.
-  - **Concept:** `thiserror` vs `anyhow`, error type design, `From` impls, when to use which.
+- [ ] **3.3 Make `execute()` return `anyhow::Result<Option<u8>>`**
+  - Replace `unwrap()` calls in `handle_cd`, `handle_pwd`, `handle_system_command` with `?`.
+  - Use `.context("what went wrong")` to add human-readable messages.
+  - Wire up the main loop to handle all three outcomes:
+    `Ok(Some(code))` → break, `Ok(None)` → continue, `Err(e)` → print error, continue.
+  - Notice how easy this is — `anyhow` just works with `?` everywhere.
+  - **Concept:** `anyhow::Context`, error propagation, recoverable vs fatal errors.
+
+- [ ] **3.4 Hit the wall — try to match on `anyhow::Error`**
+  - In your main loop you now print errors with `eprintln!("{e}")`. But what if you
+    want different behavior for different errors? E.g. "command not found" vs I/O error.
+  - Try to `match` or `downcast` an `anyhow::Error` to check what kind it is.
+  - Notice how awkward this is — `anyhow` erases the type. You *can* downcast, but
+    you lose compile-time exhaustiveness checking.
+  - This is the motivation for custom error types.
+  - **Concept:** Type erasure, `anyhow::Error::downcast`, limits of untyped errors.
+
+- [ ] **3.5 Create a `ShellError` enum with `thiserror`**
+  - Add `thiserror` to `Cargo.toml`.
+  - Define a `ShellError` enum with variants for things that can go wrong:
+    `Io(#[from] std::io::Error)`, `DirectoryNotFound(String)`,
+    `HomeDirNotSet`, `CommandFailed(String)`, etc.
+  - Use `#[error("...")]` for user-facing messages, `#[from]` for automatic conversions.
+  - **Concept:** `thiserror`, `std::error::Error` trait, `From` impls, `#[error]` formatting.
+
+- [ ] **3.6 Replace `anyhow::Error` with `ShellError` in `execute()`**
+  - Change `execute()` and handler functions to return `Result<..., ShellError>`.
+  - The `?` operator still works — `thiserror` generates `From<std::io::Error>` for you.
+  - Now your main loop can `match` on the error if needed.
+  - Keep `anyhow` in `main()` — your `ShellError` implements `std::error::Error`,
+    so `anyhow` accepts it automatically via `From`. This is how they compose.
+  - **Concept:** `thiserror` inside, `anyhow` at the edges, `From` trait composability.
+
+- [ ] **3.7 Polish error messages**
+  - Your errors should read like shell messages, not Rust internals.
+  - `cd: /foo/bar: No such file or directory` is good. `Os error 2` is bad.
+  - Review your `#[error("...")]` format strings. Are they user-friendly?
+  - **Concept:** User-facing error messages, `thiserror` vs `anyhow` — when to use which.
 
 ---
 
