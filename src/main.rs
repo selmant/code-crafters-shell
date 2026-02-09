@@ -1,6 +1,8 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
-use std::{os::unix::fs::PermissionsExt, path::PathBuf, sync::LazyLock};
+use std::{
+    os::unix::fs::PermissionsExt, os::unix::process::CommandExt, path::PathBuf, sync::LazyLock,
+};
 
 static SYSTEM_PATH: LazyLock<Vec<PathBuf>> = LazyLock::new(|| match std::env::var_os("PATH") {
     Some(paths) => std::env::split_paths(&paths).collect(),
@@ -62,6 +64,7 @@ impl<'t> Command<'t> {
             Command::Unknown(cmd, args) => match Command::os_command(cmd) {
                 Some(os_cmd) => {
                     let output = std::process::Command::new(os_cmd)
+                        .arg0(cmd)
                         .args(args.split_ascii_whitespace())
                         .output()
                         .unwrap();
