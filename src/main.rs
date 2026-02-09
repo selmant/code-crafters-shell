@@ -4,8 +4,6 @@ use std::{
     os::unix::fs::PermissionsExt, os::unix::process::CommandExt, path::PathBuf, sync::LazyLock,
 };
 
-use anyhow::Context;
-
 static SYSTEM_PATH: LazyLock<Vec<PathBuf>> = LazyLock::new(|| match std::env::var_os("PATH") {
     Some(paths) => std::env::split_paths(&paths).collect(),
     None => Vec::new(),
@@ -58,34 +56,49 @@ impl<'t> Command<'t> {
     fn execute(&self) -> Option<u8> {
         match self {
             Command::Exit => return Some(0),
-            Command::Echo(args) => println!("{}", args),
-            Command::Type(inner_cmd) => match Command::new(inner_cmd) {
-                Command::Unknown(_, _) => match Command::os_command(inner_cmd) {
-                    Some(cmd) => println!("{} is {}", inner_cmd, cmd.to_str().unwrap()),
-                    None => println!("{}: not found", inner_cmd),
-                },
-                _ => println!("{} is a shell builtin", inner_cmd),
-            },
-            Command::Unknown(cmd, args) => match Command::os_command(cmd) {
-                Some(os_cmd) => {
-                    let output = std::process::Command::new(os_cmd)
-                        .arg0(cmd)
-                        .args(args.split_ascii_whitespace())
-                        .output()
-                        .unwrap();
-                    print!("{}", String::from_utf8_lossy(&output.stdout));
-                }
-                None => println!("{}: command not found", cmd),
-            },
-            Command::Pwd() => println!("{}", std::env::current_dir().unwrap().to_str().unwrap()),
-            Command::Cd(path) => Command::cd(path),
+            Command::Echo(args) => Self::handle_echo(args),
+            Command::Type(inner_cmd) => Self::handle_type(inner_cmd),
+            Command::Unknown(cmd, args) => Self::handle_unknown(cmd, args),
+            Command::Pwd() => Self::handle_pwd(),
+            Command::Cd(path) => Self::handle_cd(path),
         }
-
         std::io::stdout().flush().unwrap();
         None
     }
 
-    fn cd(path: &str) {
+    fn handle_echo(args: &str) {
+        println!("{}", args);
+    }
+
+    fn handle_type(inner_cmd: &'t str) {
+        match Self::new(inner_cmd) {
+            Command::Unknown(_, _) => match Self::os_command(inner_cmd) {
+                Some(cmd) => println!("{} is {}", inner_cmd, cmd.to_str().unwrap()),
+                None => println!("{}: not found", inner_cmd),
+            },
+            _ => println!("{} is a shell builtin", inner_cmd),
+        }
+    }
+
+    fn handle_pwd() {
+        println!("{}", std::env::current_dir().unwrap().to_str().unwrap());
+    }
+
+    fn handle_unknown(cmd: &str, args: &str) {
+        match Self::os_command(cmd) {
+            Some(os_cmd) => {
+                let output = std::process::Command::new(os_cmd)
+                    .arg0(cmd)
+                    .args(args.split_ascii_whitespace())
+                    .output()
+                    .unwrap();
+                print!("{}", String::from_utf8_lossy(&output.stdout));
+            }
+            None => println!("{}: command not found", cmd),
+        }
+    }
+
+    fn handle_cd(path: &str) {
         match path == "~" {
             true => {
                 std::env::set_current_dir(std::env::home_dir().unwrap()).unwrap();
