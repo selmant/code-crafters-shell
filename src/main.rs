@@ -19,6 +19,7 @@ fn main() {
 enum Command<'t> {
     Exit,
     Echo(&'t str),
+    Type(&'t str),
     Unknown(&'t str),
 }
 
@@ -32,6 +33,7 @@ impl<'t> Command<'t> {
         match cmd {
             "exit" => Self::Exit,
             "echo" => Self::Echo(args),
+            "type" => Self::Type(args),
             _ => Self::Unknown(cmd),
         }
     }
@@ -45,6 +47,14 @@ impl<'t> Command<'t> {
         match self {
             Command::Exit => return Some(0),
             Command::Echo(args) => println!("{}", args),
+            Command::Type(inner_cmd) => {
+                let cmd = Command::new(inner_cmd);
+                if let Command::Unknown(_) = cmd {
+                    cmd.execute();
+                } else {
+                    println!("{} is a shell builtin", inner_cmd)
+                }
+            }
             Command::Unknown(cmd) => println!("{}: command not found", cmd),
         }
 
