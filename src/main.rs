@@ -74,7 +74,7 @@ impl<'t> Command<'t> {
     fn handle_type(inner_cmd: &'t str) -> Option<u8> {
         match Self::new(inner_cmd) {
             Command::Unknown(_, _) => match Self::os_command(inner_cmd) {
-                Some(cmd) => println!("{} is {}", inner_cmd, cmd.to_str().unwrap()),
+                Some(cmd) => println!("{} is {}", inner_cmd, cmd.display()),
                 None => println!("{}: not found", inner_cmd),
             },
             _ => println!("{} is a shell builtin", inner_cmd),
@@ -83,7 +83,7 @@ impl<'t> Command<'t> {
     }
 
     fn handle_pwd() -> Option<u8> {
-        println!("{}", std::env::current_dir().unwrap().to_str().unwrap());
+        println!("{}", std::env::current_dir().unwrap().display());
         None
     }
 

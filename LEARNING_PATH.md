@@ -43,19 +43,19 @@ Quick wins that teach you about Rust tooling and warnings.
 
 The Rust way of writing things.
 
-- [ ] **2.1 Replace `match bool` with `if/else`**
+- [x] **2.1 Replace `match bool` with `if/else`**
   - File: `src/main.rs:89-97` — `match path == "~" { true => ..., false => ... }`
   - This is a code smell in Rust. Use a plain `if/else`.
   - The inner `match ... { false => ..., true => ... }` is even worse (inverted!). Fix that too.
   - **Concept:** `match` is for pattern matching, not boolean branching.
 
-- [ ] **2.2 Remove explicit `return` in match arm**
+- [x] **2.2 Remove explicit `return` in match arm**
   - File: `src/main.rs:60` — `Command::Exit => return Some(0)`
   - All other arms fall through to `None` at the bottom. The `Exit` arm uses an
     early `return`. Consider restructuring so the match produces an `Option<u8>` directly.
   - **Concept:** Match arms as expressions, "everything is an expression" in Rust.
 
-- [ ] **2.3 Use `Path::display()` instead of `to_str().unwrap()`**
+- [x] **2.3 Use `Path::display()` instead of `to_str().unwrap()`**
   - File: `src/main.rs:64` and `src/main.rs:80`
   - `to_str()` returns `None` on non-UTF-8 paths and you `.unwrap()` it.
   - `path.display()` implements `Display` and handles all paths safely.
