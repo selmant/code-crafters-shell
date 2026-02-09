@@ -27,7 +27,7 @@ enum Command<'t> {
     Exit,
     Echo(&'t str),
     Type(&'t str),
-    Pwd(),
+    Pwd,
     Cd(&'t str),
     Unknown(&'t str, &'t str),
 }
@@ -43,7 +43,7 @@ impl<'t> Command<'t> {
             "exit" => Self::Exit,
             "echo" => Self::Echo(args),
             "type" => Self::Type(args),
-            "pwd" => Self::Pwd(),
+            "pwd" => Self::Pwd,
             "cd" => Self::Cd(args),
             _ => Self::Unknown(cmd, args),
         }
@@ -54,23 +54,24 @@ impl<'t> Command<'t> {
     }
 
     fn execute(&self) -> Option<u8> {
-        match self {
-            Command::Exit => return Some(0),
+        let result = match self {
+            Command::Exit => Some(0),
             Command::Echo(args) => Self::handle_echo(args),
             Command::Type(inner_cmd) => Self::handle_type(inner_cmd),
             Command::Unknown(cmd, args) => Self::handle_unknown(cmd, args),
-            Command::Pwd() => Self::handle_pwd(),
+            Command::Pwd => Self::handle_pwd(),
             Command::Cd(path) => Self::handle_cd(path),
-        }
+        };
         std::io::stdout().flush().unwrap();
+        result
+    }
+
+    fn handle_echo(args: &str) -> Option<u8> {
+        println!("{}", args);
         None
     }
 
-    fn handle_echo(args: &str) {
-        println!("{}", args);
-    }
-
-    fn handle_type(inner_cmd: &'t str) {
+    fn handle_type(inner_cmd: &'t str) -> Option<u8> {
         match Self::new(inner_cmd) {
             Command::Unknown(_, _) => match Self::os_command(inner_cmd) {
                 Some(cmd) => println!("{} is {}", inner_cmd, cmd.to_str().unwrap()),
@@ -78,13 +79,15 @@ impl<'t> Command<'t> {
             },
             _ => println!("{} is a shell builtin", inner_cmd),
         }
+        None
     }
 
-    fn handle_pwd() {
+    fn handle_pwd() -> Option<u8> {
         println!("{}", std::env::current_dir().unwrap().to_str().unwrap());
+        None
     }
 
-    fn handle_unknown(cmd: &str, args: &str) {
+    fn handle_unknown(cmd: &str, args: &str) -> Option<u8> {
         match Self::os_command(cmd) {
             Some(os_cmd) => {
                 let output = std::process::Command::new(os_cmd)
@@ -96,18 +99,18 @@ impl<'t> Command<'t> {
             }
             None => println!("{}: command not found", cmd),
         }
+        None
     }
 
-    fn handle_cd(path: &str) {
-        match path == "~" {
-            true => {
-                std::env::set_current_dir(std::env::home_dir().unwrap()).unwrap();
-            }
-            false => match std::fs::metadata(path).is_ok_and(|a| a.is_dir()) {
-                false => println!("cd: {}: No such file or directory", path),
-                true => std::env::set_current_dir(path).unwrap(),
-            },
+    fn handle_cd(path: &str) -> Option<u8> {
+        if path == "~" {
+            std::env::set_current_dir(std::env::home_dir().unwrap()).unwrap();
+        } else if std::fs::metadata(path).is_ok_and(|a| a.is_dir()) {
+            std::env::set_current_dir(path).unwrap();
+        } else {
+            println!("cd: {}: No such file or directory", path);
         }
+        None
     }
 
     fn os_command(cmd: &str) -> Option<PathBuf> {

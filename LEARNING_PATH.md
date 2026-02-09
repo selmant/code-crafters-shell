@@ -11,28 +11,28 @@ Total: 30 items across 8 phases, from beginner cleanup to expert-level patterns.
 
 Quick wins that teach you about Rust tooling and warnings.
 
-- [ ] **1.1 Remove `#[allow(unused_imports)]`**
+- [x] **1.1 Remove `#[allow(unused_imports)]`**
   - File: `src/main.rs:1`
   - Remove the attribute and delete any actually-unused imports instead of silencing the compiler.
   - **Concept:** Rust warnings exist for a reason — listen to them.
 
-- [ ] **1.2 Remove unused dependencies from `Cargo.toml`**
+- [X] **1.2 Remove unused dependencies from `Cargo.toml`** (it's part of codecrafters)
   - `bytes` is declared but never used anywhere in the code.
   - `anyhow::Context` is imported but never called either — remove the import for now (you'll need it later in Phase 3).
   - Run `cargo build` and confirm no warnings remain.
   - **Concept:** Keep `Cargo.toml` clean. Unused deps slow compilation.
 
-- [ ] **1.3 Fix `Pwd()` variant syntax**
+- [x] **1.3 Fix `Pwd()` variant syntax**
   - File: `src/main.rs:32` — `Pwd()` should be `Pwd` (no parens).
   - A unit variant doesn't need empty parentheses. Update the match arms too.
   - **Concept:** Enum variant kinds — unit, tuple, struct.
 
-- [ ] **1.4 Run `cargo clippy` and understand every warning**
+- [x] **1.4 Run `cargo clippy` and understand every warning**
   - Don't just fix them — read the clippy lint documentation for each one.
   - Clippy will catch several issues from later phases. Note which ones.
   - **Concept:** Linting, Rust ecosystem tooling, `#[warn(...)]` vs `#[allow(...)]`.
 
-- [ ] **1.5 Run `cargo fmt` and add a `rustfmt.toml`**
+- [x] **1.5 Run `cargo fmt` and add a `rustfmt.toml`**
   - Ensure consistent formatting. Try customizing a few options
     (e.g. `max_width`, `use_small_heuristics`, `imports_granularity`).
   - **Concept:** Community code style, config-driven tooling.
