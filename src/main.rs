@@ -61,7 +61,7 @@ impl<'t> Command<'t> {
             },
             Command::Unknown(cmd, args) => match Command::os_command(cmd) {
                 Some(os_cmd) => {
-                    let output = std::process::Command::new(os_cmd)
+                    let output = std::process::Command::new(cmd)
                         .args(args.split_ascii_whitespace())
                         .output()
                         .unwrap();
