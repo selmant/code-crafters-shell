@@ -27,6 +27,7 @@ enum Command<'t> {
     Exit,
     Echo(&'t str),
     Type(&'t str),
+    Pwd(),
     Unknown(&'t str, &'t str),
 }
 
@@ -53,7 +54,6 @@ impl<'t> Command<'t> {
         match self {
             Command::Exit => return Some(0),
             Command::Echo(args) => println!("{}", args),
-            //TODO: bug here, should only use first part.
             Command::Type(inner_cmd) => match Command::new(inner_cmd) {
                 Command::Unknown(_, _) => match Command::os_command(inner_cmd) {
                     Some(cmd) => println!("{} is {}", inner_cmd, cmd.to_str().unwrap()),
@@ -72,6 +72,7 @@ impl<'t> Command<'t> {
                 }
                 None => println!("{}: command not found", cmd),
             },
+            Command::Pwd() => println!("{}", std::env::current_dir().unwrap().to_str().unwrap()),
         }
 
         std::io::stdout().flush().unwrap();
