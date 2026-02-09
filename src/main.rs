@@ -2,7 +2,6 @@
 use std::io::{self, Write};
 
 fn main() {
-    // TODO: Uncomment the code below to pass the first stage
     loop {
         print!("$ ");
         std::io::stdout().flush().unwrap();
@@ -39,16 +38,18 @@ impl<'t> Command<'t> {
     }
 
     fn execute_line(line: &'t str) -> Option<u8> {
-        let cmd = Self::new(line);
-        cmd.execute()
+        Self::new(line).execute()
     }
 
     fn execute(&self) -> Option<u8> {
         match self {
             Command::Exit => return Some(0),
             Command::Echo(args) => println!("{}", args),
+            //TODO: bug here, should only use first part.
             Command::Type(inner_cmd) => match Command::new(inner_cmd) {
-                Command::Unknown(_) => println!("{}: not found", inner_cmd),
+                Command::Unknown(_) => {
+                    println!("{}: not found", inner_cmd);
+                }
                 _ => println!("{} is a shell builtin", inner_cmd),
             },
             Command::Unknown(cmd) => println!("{}: command not found", cmd),
