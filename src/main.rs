@@ -25,7 +25,7 @@ enum Command<'t> {
     Exit,
     Echo(&'t str),
     Type(&'t str),
-    Unknown(&'t str),
+    Unknown(&'t str, &'t str),
 }
 
 impl<'t> Command<'t> {
@@ -39,7 +39,7 @@ impl<'t> Command<'t> {
             "exit" => Self::Exit,
             "echo" => Self::Echo(args),
             "type" => Self::Type(args),
-            _ => Self::Unknown(cmd),
+            _ => Self::Unknown(cmd, args),
         }
     }
 
@@ -53,13 +53,19 @@ impl<'t> Command<'t> {
             Command::Echo(args) => println!("{}", args),
             //TODO: bug here, should only use first part.
             Command::Type(inner_cmd) => match Command::new(inner_cmd) {
-                Command::Unknown(_) => match Command::os_command(inner_cmd) {
+                Command::Unknown(_, _) => match Command::os_command(inner_cmd) {
                     Some(cmd) => println!("{} is {}", inner_cmd, cmd.to_str().unwrap()),
                     None => println!("{}: not found", inner_cmd),
                 },
                 _ => println!("{} is a shell builtin", inner_cmd),
             },
-            Command::Unknown(cmd) => println!("{}: command not found", cmd),
+            Command::Unknown(cmd, args) => match Command::os_command(cmd) {
+                Some(os_cmd) => {
+                    let output = std::process::Command::new(cmd).args(args).output().unwrap();
+                    println!("{}", String::from_utf8_lossy(&output.stdout));
+                }
+                None => println!("{}: command not found", cmd),
+            },
         }
 
         std::io::stdout().flush().unwrap();
