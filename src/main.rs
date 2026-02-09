@@ -4,9 +4,10 @@ use std::{
     os::unix::fs::PermissionsExt, os::unix::process::CommandExt, path::PathBuf, sync::LazyLock,
 };
 
-static SYSTEM_PATH: LazyLock<Vec<PathBuf>> = LazyLock::new(|| match std::env::var_os("PATH") {
-    Some(paths) => std::env::split_paths(&paths).collect(),
-    None => Vec::new(),
+static SYSTEM_PATH: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
+    std::env::var_os("PATH")
+        .map(|paths| std::env::split_paths(&paths).collect())
+        .unwrap_or_default()
 });
 
 fn main() {
