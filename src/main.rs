@@ -1,8 +1,8 @@
-#[allow(unused_imports)]
 use std::io::{self, Write};
 use std::{
     os::unix::fs::PermissionsExt, os::unix::process::CommandExt, path::PathBuf, sync::LazyLock,
 };
+use thiserror::Error;
 
 static SYSTEM_PATH: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
     std::env::var_os("PATH")
@@ -10,17 +10,14 @@ static SYSTEM_PATH: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
         .unwrap_or_default()
 });
 
-fn main() {
+fn main() -> ShellResult<()> {
     loop {
         print!("$ ");
-        std::io::stdout().flush().unwrap();
+        std::io::stdout().flush()?;
 
         let mut cmd_input = String::new();
-        io::stdin().read_line(&mut cmd_input).unwrap();
-
-        if Command::execute_line(&cmd_input).is_some() {
-            break;
-        }
+        io::stdin().read_line(&mut cmd_input)?;
+        Command::execute_line(&cmd_input)?;
     }
 }
 
@@ -54,7 +51,7 @@ impl<'t> Command<'t> {
         }
     }
 
-    fn execute_line(line: &'t str) -> Option<u8> {
+    fn execute_line(line: &'t str) -> ShellResult<ExitStatus> {
         Self::new(line).execute()
     }
 
@@ -79,7 +76,7 @@ impl<'t> Command<'t> {
         None
     }
 
-    fn handle_type(inner_cmd: &'t str) -> Option<u8> {
+    fn handle_type(inner_cmd: &'t str) -> ShellResult<ExitStatus> {
         match Self::new(inner_cmd) {
             Command::Unknown(_) => match Self::os_command(inner_cmd) {
                 Some(cmd) => println!("{} is {}", inner_cmd, cmd.display()),
@@ -87,7 +84,7 @@ impl<'t> Command<'t> {
             },
             _ => println!("{} is a shell builtin", inner_cmd),
         }
-        None
+        Ok(ExitStatus::Continue)
     }
 
     fn handle_pwd() -> Option<u8> {
@@ -132,3 +129,18 @@ impl<'t> Command<'t> {
         None
     }
 }
+
+#[derive(Error, Debug)]
+enum ShellError {
+    #[error("IO error")]
+    Io(#[from] std::io::Error),
+    #[error("unknown error")]
+    Unknown,
+}
+
+enum ExitStatus {
+    Continue,
+    Exit(u8),
+}
+
+pub type ShellResult<T> = Result<T, ShellError>;
