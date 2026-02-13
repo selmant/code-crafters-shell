@@ -17,7 +17,11 @@ fn main() -> ShellResult<()> {
 
         let mut cmd_input = String::new();
         io::stdin().read_line(&mut cmd_input)?;
-        Command::execute_line(&cmd_input)?;
+        match Command::execute_line(&cmd_input) {
+            Ok(Some(code)) => std::process::exit(code.into()),
+            Ok(None) => continue,
+            Err(e) => eprintln!("{e}"),
+        }
     }
 }
 
@@ -51,13 +55,16 @@ impl<'t> Command<'t> {
         }
     }
 
-    fn execute_line(line: &'t str) -> ShellResult<ExitStatus> {
+    fn execute_line(line: &'t str) -> ShellResult<Option<u8>> {
         Self::new(line).execute()
     }
 
-    fn execute(&self) -> ShellResult<ExitStatus> {
-        let result = match self {
-            Command::Exit => Ok(ExitStatus::Exit(0)),
+    fn execute(&self) -> ShellResult<Option<u8>> {
+        if let Command::Exit = self {
+            return Ok(Some(0));
+        }
+
+        match self {
             Command::Echo(args) => Self::handle_echo(args),
             Command::Type(inner_cmd) => Self::handle_type(inner_cmd),
             Command::Pwd => Self::handle_pwd(),
@@ -66,17 +73,18 @@ impl<'t> Command<'t> {
                 Self::handle_system_command(path.to_path_buf(), command_name, args)
             }
             Command::Unknown(cmd) => Self::handle_unknown(cmd),
-        };
+            Command::Exit => unreachable!("handled above"),
+        }?;
         std::io::stdout().flush()?;
-        result
+        Ok(None)
     }
 
-    fn handle_echo(args: &str) -> ShellResult<ExitStatus> {
+    fn handle_echo(args: &str) -> ShellResult<()> {
         println!("{}", args);
-        Ok(ExitStatus::Continue)
+        Ok(())
     }
 
-    fn handle_type(inner_cmd: &'t str) -> ShellResult<ExitStatus> {
+    fn handle_type(inner_cmd: &'t str) -> ShellResult<()> {
         match Self::new(inner_cmd) {
             Command::Unknown(_) => match Self::os_command(inner_cmd) {
                 Some(cmd) => println!("{} is {}", inner_cmd, cmd.display()),
@@ -84,20 +92,20 @@ impl<'t> Command<'t> {
             },
             _ => println!("{} is a shell builtin", inner_cmd),
         }
-        Ok(ExitStatus::Continue)
+        Ok(())
     }
 
-    fn handle_pwd() -> ShellResult<ExitStatus> {
+    fn handle_pwd() -> ShellResult<()> {
         println!("{}", std::env::current_dir()?.display());
-        Ok(ExitStatus::Continue)
+        Ok(())
     }
 
-    fn handle_unknown(cmd: &str) -> ShellResult<ExitStatus> {
+    fn handle_unknown(cmd: &str) -> ShellResult<()> {
         println!("{}: command not found", cmd);
-        Ok(ExitStatus::Continue)
+        Ok(())
     }
 
-    fn handle_cd(path: &str) -> ShellResult<ExitStatus> {
+    fn handle_cd(path: &str) -> ShellResult<()> {
         if path == "~" {
             std::env::set_current_dir(std::env::var("HOME")?)?;
         } else if std::fs::metadata(path).is_ok_and(|a| a.is_dir()) {
@@ -105,7 +113,7 @@ impl<'t> Command<'t> {
         } else {
             println!("cd: {}: No such file or directory", path);
         }
-        Ok(ExitStatus::Continue)
+        Ok(())
     }
 
     fn os_command(cmd: &str) -> Option<PathBuf> {
@@ -118,18 +126,14 @@ impl<'t> Command<'t> {
             })
     }
 
-    fn handle_system_command(
-        path: PathBuf,
-        command_name: &str,
-        args: &str,
-    ) -> ShellResult<ExitStatus> {
+    fn handle_system_command(path: PathBuf, command_name: &str, args: &str) -> ShellResult<()> {
         let output = std::process::Command::new(path)
             .arg0(command_name)
             .args(args.split_ascii_whitespace())
             .output()?;
 
         print!("{}", String::from_utf8_lossy(&output.stdout));
-        Ok(ExitStatus::Continue)
+        Ok(())
     }
 }
 
@@ -139,13 +143,6 @@ enum ShellError {
     Io(#[from] std::io::Error),
     #[error("ENV error")]
     Env(#[from] std::env::VarError),
-    #[error("unknown error")]
-    Unknown,
-}
-
-enum ExitStatus {
-    Continue,
-    Exit(u8),
 }
 
 type ShellResult<T> = Result<T, ShellError>;
