@@ -55,9 +55,9 @@ impl<'t> Command<'t> {
         Self::new(line).execute()
     }
 
-    fn execute(&self) -> Option<u8> {
+    fn execute(&self) -> ShellResult<ExitStatus> {
         let result = match self {
-            Command::Exit => Some(0),
+            Command::Exit => Ok(ExitStatus::Exit(0)),
             Command::Echo(args) => Self::handle_echo(args),
             Command::Type(inner_cmd) => Self::handle_type(inner_cmd),
             Command::Pwd => Self::handle_pwd(),
@@ -71,9 +71,9 @@ impl<'t> Command<'t> {
         result
     }
 
-    fn handle_echo(args: &str) -> Option<u8> {
+    fn handle_echo(args: &str) -> ShellResult<ExitStatus> {
         println!("{}", args);
-        None
+        Ok(ExitStatus::Continue)
     }
 
     fn handle_type(inner_cmd: &'t str) -> ShellResult<ExitStatus> {
@@ -87,17 +87,17 @@ impl<'t> Command<'t> {
         Ok(ExitStatus::Continue)
     }
 
-    fn handle_pwd() -> Option<u8> {
+    fn handle_pwd() -> ShellResult<ExitStatus> {
         println!("{}", std::env::current_dir().unwrap().display());
-        None
+        Ok(ExitStatus::Continue)
     }
 
-    fn handle_unknown(cmd: &str) -> Option<u8> {
+    fn handle_unknown(cmd: &str) -> ShellResult<ExitStatus> {
         println!("{}: command not found", cmd);
-        None
+        Ok(ExitStatus::Continue)
     }
 
-    fn handle_cd(path: &str) -> Option<u8> {
+    fn handle_cd(path: &str) -> ShellResult<ExitStatus> {
         if path == "~" {
             std::env::set_current_dir(std::env::var("HOME").unwrap()).unwrap();
         } else if std::fs::metadata(path).is_ok_and(|a| a.is_dir()) {
@@ -105,7 +105,7 @@ impl<'t> Command<'t> {
         } else {
             println!("cd: {}: No such file or directory", path);
         }
-        None
+        Ok(ExitStatus::Continue)
     }
 
     fn os_command(cmd: &str) -> Option<PathBuf> {
@@ -118,7 +118,11 @@ impl<'t> Command<'t> {
             })
     }
 
-    fn handle_system_command(path: PathBuf, command_name: &str, args: &str) -> Option<u8> {
+    fn handle_system_command(
+        path: PathBuf,
+        command_name: &str,
+        args: &str,
+    ) -> ShellResult<ExitStatus> {
         let output = std::process::Command::new(path)
             .arg0(command_name)
             .args(args.split_ascii_whitespace())
@@ -126,7 +130,7 @@ impl<'t> Command<'t> {
             .unwrap();
 
         print!("{}", String::from_utf8_lossy(&output.stdout));
-        None
+        Ok(ExitStatus::Continue)
     }
 }
 
@@ -143,4 +147,4 @@ enum ExitStatus {
     Exit(u8),
 }
 
-pub type ShellResult<T> = Result<T, ShellError>;
+type ShellResult<T> = Result<T, ShellError>;
