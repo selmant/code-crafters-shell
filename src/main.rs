@@ -67,7 +67,7 @@ impl<'t> Command<'t> {
             }
             Command::Unknown(cmd) => Self::handle_unknown(cmd),
         };
-        std::io::stdout().flush().unwrap();
+        std::io::stdout().flush()?;
         result
     }
 
@@ -88,7 +88,7 @@ impl<'t> Command<'t> {
     }
 
     fn handle_pwd() -> ShellResult<ExitStatus> {
-        println!("{}", std::env::current_dir().unwrap().display());
+        println!("{}", std::env::current_dir()?.display());
         Ok(ExitStatus::Continue)
     }
 
@@ -99,9 +99,9 @@ impl<'t> Command<'t> {
 
     fn handle_cd(path: &str) -> ShellResult<ExitStatus> {
         if path == "~" {
-            std::env::set_current_dir(std::env::var("HOME").unwrap()).unwrap();
+            std::env::set_current_dir(std::env::var("HOME")?)?;
         } else if std::fs::metadata(path).is_ok_and(|a| a.is_dir()) {
-            std::env::set_current_dir(path).unwrap();
+            std::env::set_current_dir(path)?;
         } else {
             println!("cd: {}: No such file or directory", path);
         }
@@ -126,8 +126,7 @@ impl<'t> Command<'t> {
         let output = std::process::Command::new(path)
             .arg0(command_name)
             .args(args.split_ascii_whitespace())
-            .output()
-            .unwrap();
+            .output()?;
 
         print!("{}", String::from_utf8_lossy(&output.stdout));
         Ok(ExitStatus::Continue)
@@ -138,6 +137,8 @@ impl<'t> Command<'t> {
 enum ShellError {
     #[error("IO error")]
     Io(#[from] std::io::Error),
+    #[error("ENV error")]
+    Env(#[from] std::env::VarError),
     #[error("unknown error")]
     Unknown,
 }
